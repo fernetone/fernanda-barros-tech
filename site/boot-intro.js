@@ -74,5 +74,5 @@ async function opening() {
 }
 
 const release = await opening();
-const app = import('./app.js?v=k95-home-20261214');
+const app = import('./app.js?v=rings-only-20261214');
 try { await Promise.all([app,release?.()]); } finally { if(intro)intro.hidden=true; }

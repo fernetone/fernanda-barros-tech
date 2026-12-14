@@ -8,8 +8,8 @@
   <title>Fernanda Barros — Desenvolvimento web, SEO e tecnologia</title>
   <link rel="icon" href="fernanda-barros-monograma.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=list-button-lower-20261214">
-  <link rel="modulepreload" href="app.js?v=k95-home-20261214">
-  <script src="boot-intro.js?v=boot-sequence-20261214" type="module"></script>
+  <link rel="modulepreload" href="app.js?v=rings-only-20261214">
+  <script src="boot-intro.js?v=rings-only-20261214" type="module"></script>
 </head>
 <body data-view="inicio" data-mode="rings">
   <div id="boot-intro" hidden>
@@ -27,10 +27,10 @@
     <button type="button" class="menu-button glass" aria-controls="mobile-menu" aria-expanded="false"><span class="menu-mark" aria-hidden="true">●</span> <span class="menu-word">Menu</span></button>
   </header>
 
-  <div class="view-switch glass" id="view-switch" role="group" aria-label="Organização das soluções">
+  <div class="view-switch glass" id="view-switch" role="group" aria-label="Visualização das soluções" hidden>
     <span class="switch-highlight" aria-hidden="true"></span>
-    <button type="button" data-layout="rings" aria-pressed="true">Anéis</button>
-    <button type="button" data-layout="spiral" aria-pressed="false">Espiral</button>
+    <button type="button" data-layout="grid" aria-pressed="true">Grade</button>
+    <button type="button" data-layout="list" aria-pressed="false">Lista</button>
   </div>
   <p class="gallery-hint" id="gallery-hint" aria-hidden="true"><span class="hint-mouse">Role para explorar · Clique para conhecer</span><span class="hint-touch">Deslize para explorar · Toque para conhecer</span></p>
   <div id="scene" aria-hidden="true"><canvas id="gallery-canvas"></canvas></div>

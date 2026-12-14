@@ -63,18 +63,18 @@ document.addEventListener('keydown',event=>{
 
 function updateSwitcher(){
   const home=state.view==='inicio',mode=home?state.homeMode:state.worksMode;
-  const values=home?['rings','spiral']:['grid','list'];
-  const labels=home?['Anéis','Espiral']:['Grade','Lista'];
+  const values=['grid','list'];
+  const labels=['Grade','Lista'];
   const fallback=document.body.classList.contains('scene-unavailable');
   const goals=state.view==='projetos'&&location.hash==='#objetivos';
   $('#objetivos').hidden=!goals;$('.needs-entry').hidden=goals;$('.filter-wrap').hidden=goals;
   document.body.classList.toggle('goals-open',goals);
-  switcher.hidden=goals||fallback||!['inicio','projetos'].includes(state.view);
-  switcher.setAttribute('aria-label',home?'Disposição espacial das soluções':'Visualização das soluções');
+  switcher.hidden=goals||fallback||state.view!=='projetos';
+  switcher.setAttribute('aria-label','Visualização das soluções');
   switcher.querySelectorAll('button').forEach((button,i)=>{
-    button.dataset.layout=values[i];button.textContent=labels[i];button.setAttribute('aria-pressed',String(mode===values[i]));
+    button.dataset.layout=values[i];button.textContent=labels[i];button.setAttribute('aria-pressed',String(state.worksMode===values[i]));
   });
-  switcher.dataset.second=String(mode===values[1]);
+  switcher.dataset.second=String(state.worksMode===values[1]);
   document.body.dataset.mode=state.homeMode;document.body.dataset.worksMode=state.worksMode;
   const listMode=state.worksMode==='list'||fallback;
   $('#works-list').hidden=goals||!listMode;
@@ -83,7 +83,8 @@ function updateSwitcher(){
   scene?.setLayout(mode);
 }
 switcher.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{
-  if(state.view==='inicio')state.homeMode=button.dataset.layout;else state.worksMode=button.dataset.layout;
+  if(state.view!=='projetos'||!['grid','list'].includes(button.dataset.layout))return;
+  state.worksMode=button.dataset.layout;
   updateSwitcher();saveEntry();
 }));
 
