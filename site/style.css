@@ -363,3 +363,10 @@ body[data-view="inicio"] .pointer-label.glass{background:rgba(11,32,31,.42);bord
     background-size:100% 100%,100% 100%,min(105vw,460px) auto;
   }
 }
+
+/* Approved vector signature; horizontal placement uses uniform scaling of the original paths. */
+.brand-lockup{display:block;width:223.305px;aspect-ratio:223.30495168497623/28;flex-shrink:0;background:currentColor;-webkit-mask:url("assets/fernanda-barros-assinatura-horizontal.svg") left center/contain no-repeat;mask:url("assets/fernanda-barros-assinatura-horizontal.svg") left center/contain no-repeat}
+@media(max-width:767px){.brand-lockup{width:200.07px}}
+@media(max-width:359px){.brand-lockup{width:185.83px}}
+.institutional-footer-brand .brand-lockup{width:255.01px;max-width:100%}
+@media(max-width:767px){.institutional-footer-brand .brand-lockup{width:224.92px}}
