@@ -238,7 +238,7 @@ window.addEventListener('pointermove',event=>{
 document.documentElement.addEventListener('pointerleave',()=>document.body.classList.remove('pointer-active'));
 
 try{
-  const { createGallery }=await import('./gallery.js?v=k95-home-20261214');
+  const { createGallery }=await import('./gallery.js?v=continuous-rings-20261214');
   scene=await createGallery({canvas:$('#gallery-canvas'),projects,onProject:(id,mesh)=>openCase(id,null,mesh),onHover:project=>{
     label.classList.toggle('is-project',!!project);$('#pointer-arrow').hidden=!project;
     $('#pointer-title').textContent=project?project.title:state.view==='inicio'?'Role':'Explorar';$('#pointer-type').textContent=project?project.type.split(' · ')[0]:'';

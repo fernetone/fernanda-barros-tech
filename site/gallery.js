@@ -268,7 +268,7 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     vertical=damp(vertical,verticalTarget,6.32,dt);
     const delta=vertical-previousVertical;
     velocity*=Math.pow(.92,dt*60);
-    if(motion&&view==='inicio')rotation+=((ambientMotion ? .018 : 0)+velocity)*dt*speed;
+    if(motion&&view==='inicio')rotation+=(.08+velocity)*dt*speed;
     const homeEntry=paused||reduce()?1:1-Math.pow(1-clamp(elapsed/1.4,0,1),3);
     const radius=settings.radius*mix(1,.72,morph)*mix(1.09,1,homeEntry),spiralScale=coarse()&&innerHeight>innerWidth?.88:1.26;
     const baseScale=mix(1,spiralScale,morph),range=settings.spacing*5;
