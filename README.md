@@ -1,0 +1,44 @@
+# Fernanda Barros — Tecnologia e estratégia digital
+
+Site institucional do estúdio independente, com catálogo interativo de 16 soluções, apresentação, contato e identidade visual própria.
+
+## Arquitetura
+
+- `site/`: frontend HTML, CSS e JavaScript; Three.js e fontes servidos localmente.
+- `site/assets/`: vetores da marca, grafismos, capas e recursos tipográficos.
+- `server.py`: servidor Python, API de contato, métricas agregadas e painel administrativo.
+- `tests/`: teste isolado de backend (banco temporário).
+- `Dockerfile` e `compose.yaml`: execução em contêiner não privilegiado e volume persistente.
+
+## Executar localmente
+
+Pré-requisito: Docker com Compose v2. Copie `.env.example` para `.env` e configure uma senha administrativa longa e exclusiva. Não publique esse arquivo.
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+- Site: http://127.0.0.1:8098/
+- Administração: http://127.0.0.1:8099/ (usuário `admin`; senha definida em `.env`).
+- Saúde: http://127.0.0.1:8098/health
+
+As portas podem ser alteradas por `WEB_PORT` e `ADMIN_PORT`. Por segurança, ambas ficam vinculadas ao loopback. O volume `leads` armazena os dados localmente; não use `docker compose down -v` se precisar preservá-los.
+
+## Testes
+
+Com Python 3.13+:
+
+```bash
+python tests/test_conversion_backend.py
+```
+
+O teste utiliza um SQLite temporário; não envia e-mails nem modifica os registros reais.
+
+## Segurança e publicação
+
+O repositório não inclui credenciais, bancos de dados, backups ou capturas de testes. O painel administrativo deve permanecer privado. A publicação na internet requer HTTPS, configuração de hospedagem, revisão de segurança e persistência do banco. GitHub Pages ou Cloudflare Pages, isoladamente, não executam este backend Python. Notificações SMTP são opcionais e dependem de configuração válida.
+
+## Direitos e dependências
+
+Identidade visual e conteúdo institucional: Fernanda Barros. Licenças de terceiros acompanham os recursos tipográficos e o Three.js em `site/assets/` e `site/vendor/three/`. O repositório privado não concede autorização de redistribuição da marca.
