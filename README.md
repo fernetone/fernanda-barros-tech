@@ -42,3 +42,4 @@ O repositório não inclui credenciais, bancos de dados, backups ou capturas de 
 ## Direitos e dependências
 
 Identidade visual e conteúdo institucional: Fernanda Barros. Licenças de terceiros acompanham os recursos tipográficos e o Three.js em `site/assets/` e `site/vendor/three/`. O repositório privado não concede autorização de redistribuição da marca.
+
