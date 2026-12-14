@@ -1,0 +1,52 @@
+{
+  "name": "fernanda-barros-tech",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-14",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/api",
+      "/health",
+      "/admin",
+      "/admin/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fernanda-barros-db",
+      "database_id": "ef06733e-7591-47b3-8d78-3fa82d559d31",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "CONTACT_LIMIT",
+      "namespace_id": "2026121401",
+      "simple": {
+        "limit": 8,
+        "period": 60
+      }
+    },
+    {
+      "name": "METRIC_LIMIT",
+      "namespace_id": "2026121402",
+      "simple": {
+        "limit": 240,
+        "period": 60
+      }
+    },
+    {
+      "name": "ADMIN_LIMIT",
+      "namespace_id": "2026121403",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ]
+}

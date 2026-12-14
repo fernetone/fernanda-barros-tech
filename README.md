@@ -37,9 +37,24 @@ O teste utiliza um SQLite temporário; não envia e-mails nem modifica os regist
 
 ## Segurança e publicação
 
-O repositório não inclui credenciais, bancos de dados, backups ou capturas de testes. O painel administrativo deve permanecer privado. A publicação na internet requer HTTPS, configuração de hospedagem, revisão de segurança e persistência do banco. GitHub Pages ou Cloudflare Pages, isoladamente, não executam este backend Python. Notificações SMTP são opcionais e dependem de configuração válida.
+O repositório não inclui credenciais, bancos de dados, backups ou capturas de testes. O painel administrativo deve permanecer privado. A publicação na internet requer HTTPS, configuração de hospedagem, revisão de segurança e persistência do banco. A hospedagem Cloudflare utiliza o Worker separado descrito abaixo. Notificações SMTP no ambiente Python são opcionais.
 
 ## Direitos e dependências
 
 Identidade visual e conteúdo institucional: Fernanda Barros. Licenças de terceiros acompanham os recursos tipográficos e o Three.js em `site/assets/` e `site/vendor/three/`. O repositório privado não concede autorização de redistribuição da marca.
+
+
+## Cloudflare Workers e D1
+
+O frontend permanece em `site/`; `worker/index.mjs` implementa a mesma API de contato e métricas com D1. O ambiente Docker/Python continua independente. Apenas `site/` é publicado como recurso estático.
+
+- Banco: `fernanda-barros-db`, binding `DB`; migração inicial em `migrations/`.
+- Configure o build na raiz e o comando `npx wrangler deploy`; o arquivo Wrangler define o binding.
+- Para uma nova base, aplique `npx wrangler d1 migrations apply fernanda-barros-db --remote` com credenciais autorizadas. A migração inicial é idempotente.
+- Verifique `/health`, que consulta as tabelas, e teste as APIs antes de vincular o domínio.
+- Administração: `/admin`, desativada sem o secret `ADMIN_PASSWORD` (mínimo 32 caracteres). Configure a senha exclusivamente como Secret no painel. Recomenda-se Cloudflare Access para restringir adicionalmente o acesso. Não use senha do ambiente local.
+- A limitação de requisições do Workers é aproximada e regional. Não armazena IPs nas tabelas.
+- Notificação de e-mail no Worker ainda não está configurada: as solicitações persistem com status de notificação pendente.
+- Não há migração automática dos registros do SQLite local. Não importe dados pessoais sem autorização.
+- Teste isolado com Node.js 22.13+ (SQLite em memória): `node --test tests/worker.test.mjs`.
 

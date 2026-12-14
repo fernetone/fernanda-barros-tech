@@ -25,3 +25,7 @@ typography-preview/
 *.zip
 .DS_Store
 Thumbs.db
+
+# Cloudflare local secrets and runtime
+.dev.vars*
+.wrangler/
