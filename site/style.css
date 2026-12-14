@@ -162,6 +162,10 @@ body.scene-unavailable[data-view="projetos"] .works-list{background:var(--blue)}
 .faq-items details p{color:var(--accent);line-height:1.6;margin:8px 0 14px}
 .needs-entry{position:fixed;top:100px;left:var(--margin);z-index:23;pointer-events:auto;padding:12px 16px;min-height:44px;font-size:13px;display:flex;align-items:center;gap:10px}
 body[data-view="projetos"][data-works-mode="list"] .needs-entry{top:88px}
+@media(min-width:768px){
+ body[data-view="projetos"][data-works-mode="list"]:not(.scene-unavailable) .needs-entry{left:auto;right:calc(var(--margin) + min(10vw,145px));transform:translateX(50%)}
+}
+
 
 
 
