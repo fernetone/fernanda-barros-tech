@@ -76,13 +76,16 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
   function panel(project,geometry,doubleSided=false){
     const material=new THREE.MeshBasicMaterial({map:textures.get(project.id),side:doubleSided?THREE.DoubleSide:THREE.FrontSide,transparent:true,opacity:0});materials.add(material);
     if(doubleSided){
+      material.forceSinglePass=true;
       material.userData.wave={time:{value:0},bendX:{value:0},bendY:{value:0},phase:{value:materials.size*.71}};
       material.onBeforeCompile=shader=>{
         Object.assign(shader.uniforms,material.userData.wave);
+        // Keep the covers legible on both sides of the orbit.
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment.replaceAll('vMapUv','(gl_FrontFacing ? vMapUv : vec2(1.0-vMapUv.x,vMapUv.y))'));
         shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float time;uniform float bendX;uniform float bendY;uniform float phase;');
         shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','vec3 transformed=vec3(position);float x=(uv.x-.5)*2.;float y=(uv.y-.5)*2.;transformed.z-=(1.-x*x)*bendX+(1.-y*y)*bendY;transformed.z+=sin(uv.y*6.283+time*.55+phase)*sin(uv.x*3.14+time*.35+phase*1.3)*.016;');
       };
-      material.customProgramCacheKey=()=> 'orbital-wave-v1';
+      material.customProgramCacheKey=()=> 'orbital-wave-home-v2';
     }
     const mesh=new THREE.Mesh(geometry,material);mesh.userData.project=project;mesh.userData.scale=1;return mesh;
   }
@@ -115,8 +118,8 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
       const group=new THREE.Group();group.userData.y=(row-2)*settings.spacing;home.add(group);homeRows.push(group);
       for(let column=0;column<12;column++){
         const project=projects[modulo(column*5+row*2,projects.length)],mesh=panel(project,homeGeometry,true);
-        mesh.userData.ring=(column+row*.5)/12*TAU;mesh.userData.spiral=column/12*TAU;mesh.userData.spiralY=(column/12-.5)*settings.spacing;
-        mesh.userData.delay=.84+((column*5+row*7)%13)/13*.98;
+        mesh.userData.ring=(column+row*.5)/12*TAU+Math.PI/12;mesh.userData.spiral=column/12*TAU+Math.PI/12;mesh.userData.spiralY=(column/12-.5)*settings.spacing;
+        mesh.userData.delay=.18+((column*5+row*7)%13)/13*.68;
         group.add(mesh);homePanels.push(mesh);
       }
     }
@@ -174,6 +177,7 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     if(focus)releaseFocus();
   }
   resize();
+  start=performance.now();
 
   function setView(next){
     if(next===view)return;
@@ -264,8 +268,9 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     vertical=damp(vertical,verticalTarget,6.32,dt);
     const delta=vertical-previousVertical;
     velocity*=Math.pow(.92,dt*60);
-    if(motion&&view==='inicio')rotation+=((ambientMotion ? .08 : 0)+velocity)*dt*speed;
-    const radius=settings.radius*mix(1,.72,morph),spiralScale=coarse()&&innerHeight>innerWidth?.88:1.26;
+    if(motion&&view==='inicio')rotation+=((ambientMotion ? .018 : 0)+velocity)*dt*speed;
+    const homeEntry=paused||reduce()?1:1-Math.pow(1-clamp(elapsed/1.4,0,1),3);
+    const radius=settings.radius*mix(1,.72,morph)*mix(1.09,1,homeEntry),spiralScale=coarse()&&innerHeight>innerWidth?.88:1.26;
     const baseScale=mix(1,spiralScale,morph),range=settings.spacing*5;
     for(const row of homeRows){
       row.userData.y-=delta;
@@ -302,7 +307,8 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     }
     if(view==='inicio'){grid.rotation.y=rotation*.09;grid.position.y=-vertical*.08;}
     else{grid.rotation.y=0;grid.position.y=modulo(worksOffset*.18+1.375,2.75)-1.375;}
-    grid.material.opacity=.35*focusOpacity;
+    grid.material.color.setHex(view==='inicio'?0x0b2020:0xc5d1c2);
+    grid.material.opacity=(view==='inicio'?.65*homeEntry:.35)*focusOpacity;
 
     logoEntrance=damp(logoEntrance,1,2.8,dt);
     const desktopHero=!gallery&&institutionalSlot!==null;

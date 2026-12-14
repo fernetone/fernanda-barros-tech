@@ -228,6 +228,7 @@ const dot=$('#pointer-dot'),label=$('#pointer-label');
 window.addEventListener('pointermove',event=>{
   if(event.pointerType==='touch'||!matchMedia('(hover: hover) and (pointer: fine)').matches)return;
   document.body.classList.add('pointer-active');
+  if(!label.classList.contains('is-project'))$('#pointer-title').textContent=state.view==='inicio'?'Role':'Explorar';
   const ui=!!event.target.closest('a,button,input,select,textarea,label,dialog,.mobile-menu,.home-intro');document.body.classList.toggle('pointer-ui',ui);
   dot.style.left=event.clientX+'px';dot.style.top=event.clientY+'px';
   label.style.left=Math.max(10,Math.min(event.clientX+29,innerWidth-label.offsetWidth-15))+'px';
@@ -236,10 +237,10 @@ window.addEventListener('pointermove',event=>{
 document.documentElement.addEventListener('pointerleave',()=>document.body.classList.remove('pointer-active'));
 
 try{
-  const { createGallery }=await import('./gallery.js?v=unified-heroes-20261214');
+  const { createGallery }=await import('./gallery.js?v=k95-home-20261214');
   scene=await createGallery({canvas:$('#gallery-canvas'),projects,onProject:(id,mesh)=>openCase(id,null,mesh),onHover:project=>{
     label.classList.toggle('is-project',!!project);$('#pointer-arrow').hidden=!project;
-    $('#pointer-title').textContent=project?project.title:'Explorar';$('#pointer-type').textContent=project?project.type.split(' · ')[0]:'';
+    $('#pointer-title').textContent=project?project.title:state.view==='inicio'?'Role':'Explorar';$('#pointer-type').textContent=project?project.type.split(' · ')[0]:'';
   },onFailure:()=>{document.body.classList.add('scene-unavailable');document.body.dataset.scene='fallback';updateSwitcher();}});
   scene.setView(state.view);scene.setLayout(state.view==='inicio'?state.homeMode:state.worksMode);scene.setFilter(state.filter);scene.setPaused(state.paused);scene.setScroll(scrollY);
   document.body.dataset.scene='ready';

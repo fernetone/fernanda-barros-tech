@@ -315,3 +315,12 @@ body[data-view="projetos"][data-works-mode="list"] .needs-entry{top:88px}
  .institutional-footer-column nav a,.institutional-footer-bottom a{min-height:44px}
  .institutional-footer-bottom{margin-top:18px;padding-top:10px;font-size:12px}
 }
+
+/* Home only: immersive reference, original studio palette and mark. */
+body[data-view="inicio"][data-scene="ready"] .site-header::before{background:linear-gradient(180deg,rgba(11,32,31,.68),rgba(11,32,31,.35) 65%,transparent)}
+body[data-view="inicio"] .view-switch.glass{background:rgba(11,32,31,.34);border-color:rgba(243,240,231,.17)}
+body[data-view="inicio"] .pointer-label.glass{background:rgba(11,32,31,.42);border-color:rgba(243,240,231,.2)}
+@media(min-width:768px) and (hover:hover) and (pointer:fine){
+ body[data-view="inicio"][data-scene="ready"].pointer-active:not(.pointer-ui) #gallery-hint{opacity:0}
+ body[data-view="inicio"][data-scene="ready"] .gallery-hint{background:rgba(11,32,31,.45);border:1px solid rgba(243,240,231,.16);border-radius:999px}
+}
