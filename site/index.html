@@ -7,10 +7,15 @@
   <meta name="theme-color" content="#153c3b">
   <title>Fernanda Barros — Desenvolvimento web, SEO e tecnologia</title>
   <link rel="icon" href="fernanda-barros-monograma.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=k95-home-20261214">
-  <script src="app.js?v=k95-home-20261214" type="module"></script>
+  <link rel="stylesheet" href="style.css?v=boot-sequence-20261214">
+  <link rel="modulepreload" href="app.js?v=k95-home-20261214">
+  <script src="boot-intro.js?v=boot-sequence-20261214" type="module"></script>
 </head>
 <body data-view="inicio" data-mode="rings">
+  <div id="boot-intro" hidden>
+    <div class="boot-intro-frame" aria-hidden="true"><div class="boot-intro-stack"></div><div class="boot-intro-patch"></div></div>
+    <button class="boot-intro-skip" type="button">Pular abertura</button>
+  </div>
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
   <header class="site-header">
     <a class="brand" href="#inicio" aria-label="Fernanda Barros — Tecnologia e estratégia digital — início"><span class="brand-symbol" aria-hidden="true"><img src="fernanda-barros-monograma.svg" width="46" height="28" alt=""></span><span class="brand-signature"><span class="brand-name brand-name-vector" aria-hidden="true"></span><span class="brand-tagline">Tecnologia e estratégia digital</span></span></a>
