@@ -25,15 +25,21 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
   let hovered=null,pointerInside=false,drag=null,scroll=0,start=performance.now(),lastHover='';
   let focus=null,focusOpacity=1,logoEntrance=0,frame=0;
   let workMetrics={},institutionalSlot=null;
-  let settleUntil=0,lastPick=-Infinity,lastFrame=0,slowFrames=0,frameSamples=0,frameTotal=0,qualityScale=1,renderedFrames=0;
+  let settleUntil=0,lastPick=-Infinity,lastFrame=0,slowFrames=0,fastFrames=0,frameSamples=0,frameTotal=0,qualityScale=1,renderedFrames=0;
   const coarsePointer=matchMedia('(pointer:coarse)'),motionPreference=matchMedia('(prefers-reduced-motion:reduce)');
   const schedule=()=>{if(alive&&!frame&&!document.hidden)frame=requestAnimationFrame(animate);};
   const invalidate=()=>{settleUntil=performance.now()+1100;schedule();};
-  const onVisibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;lastFrame=0;}else invalidate();};
+  const resetQualitySamples=()=>{lastFrame=0;slowFrames=fastFrames=frameSamples=frameTotal=0;};
+  const onVisibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;resetQualitySamples();}else invalidate();};
   document.addEventListener('visibilitychange',onVisibility);
   const textures=new Map(),materials=new Set();
   const coarse=()=>coarsePointer.matches;
   const reduce=()=>motionPreference.matches;
+  const isGallery=()=>view==='inicio'||view==='projetos';
+  // Keep a readable canvas even on standard-density displays. High-DPI devices
+  // retain a moderate cap, and sustained slow frames can reduce it by just 10%.
+  const basePixelRatio=()=>isGallery()?Math.max(1.25,Math.min(devicePixelRatio||1,coarse()?1.75:2)):Math.min(devicePixelRatio||1,coarse()?1.5:2);
+  const applyPixelRatio=()=>{const ratio=basePixelRatio()*qualityScale;if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);};
   const notifyHover=project=>{const id=project?.id||'';if(id!==lastHover){lastHover=id;onHover(project);}};
 
   const backgroundMaterial=new THREE.ShaderMaterial({
@@ -163,7 +169,7 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
   }
   function resize(){
     settings=responsiveSettings();
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,coarse()?1.5:2)*qualityScale);renderer.setSize(innerWidth,innerHeight,false);
+    qualityScale=1;resetQualitySamples();applyPixelRatio();renderer.setSize(innerWidth,innerHeight,false);
     camera.aspect=innerWidth/innerHeight;camera.fov=view==='projetos'?52:settings.fov;camera.position.z=view==='projetos'?10:settings.z;camera.updateProjectionMatrix();
     logo.scale.setScalar(settings.model/logoExtent);
     institutionalSlot=null;
@@ -257,18 +263,22 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     frame=0;
     if(!alive||document.hidden)return;
     const occluded=(view==='projetos'&&(layout==='list'||document.body.classList.contains('goals-open')))||document.body.classList.contains('case-open');
-    if(occluded){lastFrame=0;return;}
+    if(occluded){resetQualitySamples();return;}
     const dt=Math.min(clock.getDelta(),.05);
-    // Only sustained slow rendering lowers the internal canvas resolution. CSS size and scene geometry stay unchanged.
-    if(lastFrame&&now-lastFrame<100&&now-start>1800&&!overlay&&!focus){
+    // A small, reversible reduction preserves legibility while keeping the GPU load bounded.
+    if(isGallery()&&lastFrame&&now-lastFrame<100&&now-start>1800&&!overlay&&!focus){
       frameSamples++;frameTotal+=now-lastFrame;
       if(frameSamples>=45){
-        slowFrames=frameTotal/frameSamples>25?slowFrames+1:0;frameSamples=frameTotal=0;
-        if(slowFrames>=2&&qualityScale>.75){qualityScale=Math.max(.75,qualityScale*.85);renderer.setPixelRatio(Math.min(devicePixelRatio||1,coarse()?1.5:2)*qualityScale);slowFrames=0;}
+        const average=frameTotal/frameSamples;
+        slowFrames=average>25?slowFrames+1:0;
+        fastFrames=average<20?fastFrames+1:0;
+        frameSamples=frameTotal=0;
+        if(slowFrames>=2&&qualityScale===1){qualityScale=.9;applyPixelRatio();slowFrames=fastFrames=0;}
+        else if(fastFrames>=2&&qualityScale<1){qualityScale=1;applyPixelRatio();slowFrames=fastFrames=0;}
       }
-    }
+    }else{resetQualitySamples();}
     lastFrame=now;
-    const gallery=view==='inicio'||view==='projetos';
+    const gallery=isGallery();
     home.visible=view==='inicio';works.visible=view==='projetos'&&layout!=='list';
     background.visible=gallery;grid.visible=gallery;
     renderer.setClearColor(0x153c3b,gallery?1:0);
@@ -349,7 +359,11 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     const movingHome=home.visible&&(motion||Math.abs(vertical-verticalTarget)>.001||Math.abs(morph-targetMorph)>.001);
     const movingWorks=works.visible&&Math.abs(worksOffset-worksTarget)>.001;
     const entering=gallery?elapsed<2:logo.visible&&elapsed<4.8;
-    if(settling||movingHome||movingWorks||entering)schedule();else {lastFrame=0;frameSamples=frameTotal=slowFrames=0;}
+    if(settling||movingHome||movingWorks||entering)schedule();else {
+      // Render the final, stationary cards at the full target resolution.
+      if(qualityScale<1){qualityScale=1;applyPixelRatio();renderer.render(world,camera);renderedFrames++;}
+      resetQualitySamples();
+    }
   }
   schedule();
   const onResize=()=>resize();window.addEventListener('resize',onResize,{passive:true});

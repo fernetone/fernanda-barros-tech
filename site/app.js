@@ -273,7 +273,7 @@ for(const element of [dialog,menu,$('#boot-intro'),$('#objetivos'),$('#filter-op
 }
 
 try{
-  const { createGallery }=await import('./gallery.js?v=performance-20261215');
+  const { createGallery }=await import('./gallery.js?v=card-clarity-20261215');
   scene=await createGallery({canvas:$('#gallery-canvas'),projects,onProject:(id,mesh)=>openCase(id,null,mesh),onHover:project=>{
     label.classList.toggle('is-project',!!project);$('#pointer-arrow').hidden=!project;
     $('#pointer-title').textContent=project?project.title:state.view==='inicio'?'Role':'Explorar';$('#pointer-type').textContent=project?project.type.split(' · ')[0]:'';
