@@ -76,5 +76,5 @@ async function opening() {
 }
 
 const release = await opening();
-const app = import('./app.js?v=performance-20261215');
+const app = import('./app.js?v=cursor-fix-20261215');
 try { await Promise.all([app,release?.()]); } finally { if(intro)intro.hidden=true; }
