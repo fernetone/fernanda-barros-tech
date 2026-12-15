@@ -1,6 +1,5 @@
-import * as THREE from './vendor/three/three.module.js';
-import { SVGLoader } from './vendor/three/SVGLoader.js';
-import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
+import * as THREE from './vendor/three/engine-20261215.min.js';
+const { SVGLoader, RoomEnvironment } = THREE;
 
 const TAU=Math.PI*2;
 const clamp=THREE.MathUtils.clamp;
@@ -26,9 +25,15 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
   let hovered=null,pointerInside=false,drag=null,scroll=0,start=performance.now(),lastHover='';
   let focus=null,focusOpacity=1,logoEntrance=0,frame=0;
   let workMetrics={},institutionalSlot=null;
+  let settleUntil=0,lastPick=-Infinity,lastFrame=0,slowFrames=0,frameSamples=0,frameTotal=0,qualityScale=1,renderedFrames=0;
+  const coarsePointer=matchMedia('(pointer:coarse)'),motionPreference=matchMedia('(prefers-reduced-motion:reduce)');
+  const schedule=()=>{if(alive&&!frame&&!document.hidden)frame=requestAnimationFrame(animate);};
+  const invalidate=()=>{settleUntil=performance.now()+1100;schedule();};
+  const onVisibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;lastFrame=0;}else invalidate();};
+  document.addEventListener('visibilitychange',onVisibility);
   const textures=new Map(),materials=new Set();
-  const coarse=()=>matchMedia('(pointer:coarse)').matches;
-  const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const coarse=()=>coarsePointer.matches;
+  const reduce=()=>motionPreference.matches;
   const notifyHover=project=>{const id=project?.id||'';if(id!==lastHover){lastHover=id;onHover(project);}};
 
   const backgroundMaterial=new THREE.ShaderMaterial({
@@ -66,7 +71,7 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     const texture=await textureLoader.loadAsync(project.cover);texture.colorSpace=THREE.SRGBColorSpace;
     texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
-    textures.set(project.id,texture);renderer.initTexture(texture);
+    textures.set(project.id,texture); // Upload on first actual draw, rather than blocking initialization.
   }));
 
   function disposePanels(group,geometry){
@@ -158,7 +163,7 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
   }
   function resize(){
     settings=responsiveSettings();
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,coarse()?1.5:2));renderer.setSize(innerWidth,innerHeight,false);
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,coarse()?1.5:2)*qualityScale);renderer.setSize(innerWidth,innerHeight,false);
     camera.aspect=innerWidth/innerHeight;camera.fov=view==='projetos'?52:settings.fov;camera.position.z=view==='projetos'?10:settings.z;camera.updateProjectionMatrix();
     logo.scale.setScalar(settings.model/logoExtent);
     institutionalSlot=null;
@@ -175,6 +180,7 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     }
     buildGrid();buildHome();buildWorks();
     if(focus)releaseFocus();
+    invalidate();
   }
   resize();
   start=performance.now();
@@ -184,11 +190,11 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     view=next;vertical=verticalTarget=worksOffset=worksTarget=velocity=0;hovered=null;notifyHover(null);start=performance.now();
     resize();
   }
-  function setLayout(next){layout=next;hovered=null;notifyHover(null);}
-  function setFilter(next){if(next===filter)return;filter=next;worksOffset=worksTarget=0;buildWorks();start=performance.now();}
-  function setPaused(next){paused=next;}
-  function setOverlay(next){overlay=next;if(next){hovered=null;notifyHover(null);}}
-  function setScroll(next){scroll=next;}
+  function setLayout(next){layout=next;hovered=null;notifyHover(null);invalidate();}
+  function setFilter(next){if(next===filter)return;filter=next;worksOffset=worksTarget=0;buildWorks();start=performance.now();invalidate();}
+  function setPaused(next){paused=next;invalidate();}
+  function setOverlay(next){overlay=next;if(next){hovered=null;notifyHover(null);}invalidate();}
+  function setScroll(next){scroll=next;invalidate();}
 
   function getProjectAtPointer(){
     if(overlay||focus||!pointerInside||drag?.moved||!['inicio','projetos'].includes(view)||(view==='projetos'&&layout==='list'))return null;
@@ -197,29 +203,29 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
   }
   function movePointer(event){const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);}
   canvas.addEventListener('pointermove',event=>{
-    pointerInside=true;movePointer(event);
+    pointerInside=true;movePointer(event);invalidate();
     if(drag&&drag.id===event.pointerId){
       const dy=drag.lastY-event.clientY;drag.moved ||= Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>10;
       if(drag.moved){if(view==='inicio'){verticalTarget-=dy*.008;velocity=clamp(velocity+dy*.007,-2,2);}else worksTarget+=dy*.013;}
       drag.lastY=event.clientY;drag.delta=dy;
     }
   });
-  canvas.addEventListener('pointerleave',()=>{pointerInside=false;hovered=null;notifyHover(null);});
+  canvas.addEventListener('pointerleave',()=>{pointerInside=false;hovered=null;notifyHover(null);invalidate();});
   canvas.addEventListener('pointerdown',event=>{
     if(event.button!==0||overlay)return;
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,delta:0,moved:false};movePointer(event);pointerInside=true;canvas.setPointerCapture(event.pointerId);
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,delta:0,moved:false};movePointer(event);pointerInside=true;canvas.setPointerCapture(event.pointerId);invalidate();
   });
   canvas.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
-    const moved=drag.moved,delta=drag.delta;drag=null;
+    const moved=drag.moved,delta=drag.delta;drag=null;invalidate();
     if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
     if(moved){if(view==='inicio'){verticalTarget-=delta*.028;velocity=clamp(velocity+delta*.0245,-2,2);}else worksTarget+=delta*.045;return;}
     movePointer(event);const mesh=getProjectAtPointer();if(mesh)onProject(mesh.userData.project.id,mesh);
   });
-  canvas.addEventListener('pointercancel',()=>{drag=null;});
+  canvas.addEventListener('pointercancel',()=>{drag=null;invalidate();});
   canvas.addEventListener('wheel',event=>{
     if(overlay||focus||!['inicio','projetos'].includes(view)||(view==='projetos'&&layout==='list'))return;
-    event.preventDefault();const delta=clamp(event.deltaY*(event.deltaMode===1?16:1),-1600,1600);
+    event.preventDefault();invalidate();const delta=clamp(event.deltaY*(event.deltaMode===1?16:1),-1600,1600);
     if(view==='inicio'){verticalTarget-=delta*.005;velocity=clamp(velocity+delta*.004,-2,2);}else worksTarget+=delta*.014;
   },{passive:false});
 
@@ -232,10 +238,10 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     const visibleH=2*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*(camera.position.z-1.5);
     const targetWidth=visibleH*camera.aspect*(innerWidth<768?.65:.3),width=source.geometry.parameters.width;
     world.add(clone);
-    return new Promise(resolve=>{focus={clone,source,from:clone.position.clone(),quaternion:clone.quaternion.clone(),scale:clone.scale.clone(),targetScale:targetWidth/width,start:performance.now(),resolve,done:false};});
+    return new Promise(resolve=>{focus={clone,source,from:clone.position.clone(),quaternion:clone.quaternion.clone(),scale:clone.scale.clone(),targetScale:targetWidth/width,start:performance.now(),resolve,done:false};invalidate();});
   }
   function releaseFocus(){
-    if(focus){const current=focus;focus=null;world.remove(current.clone);current.clone.material.dispose();current.resolve();}
+    if(focus){const current=focus;focus=null;world.remove(current.clone);current.clone.material.dispose();current.resolve();invalidate();}
   }
   function animateFocus(now,dt){
     focusOpacity=damp(focusOpacity,focus?0:1,6,dt);
@@ -248,10 +254,20 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
   }
 
   function animate(now){
-    if(!alive)return;
-    frame=requestAnimationFrame(animate);
+    frame=0;
+    if(!alive||document.hidden)return;
+    const occluded=(view==='projetos'&&(layout==='list'||document.body.classList.contains('goals-open')))||document.body.classList.contains('case-open');
+    if(occluded){lastFrame=0;return;}
     const dt=Math.min(clock.getDelta(),.05);
-    if(document.hidden)return;
+    // Only sustained slow rendering lowers the internal canvas resolution. CSS size and scene geometry stay unchanged.
+    if(lastFrame&&now-lastFrame<100&&now-start>1800&&!overlay&&!focus){
+      frameSamples++;frameTotal+=now-lastFrame;
+      if(frameSamples>=45){
+        slowFrames=frameTotal/frameSamples>25?slowFrames+1:0;frameSamples=frameTotal=0;
+        if(slowFrames>=2&&qualityScale>.75){qualityScale=Math.max(.75,qualityScale*.85);renderer.setPixelRatio(Math.min(devicePixelRatio||1,coarse()?1.5:2)*qualityScale);slowFrames=0;}
+      }
+    }
+    lastFrame=now;
     const gallery=view==='inicio'||view==='projetos';
     home.visible=view==='inicio';works.visible=view==='projetos'&&layout!=='list';
     background.visible=gallery;grid.visible=gallery;
@@ -272,7 +288,7 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     const homeEntry=paused||reduce()?1:1-Math.pow(1-clamp(elapsed/1.4,0,1),3);
     const radius=settings.radius*mix(1,.72,morph)*mix(1.09,1,homeEntry),spiralScale=coarse()&&innerHeight>innerWidth?.88:1.26;
     const baseScale=mix(1,spiralScale,morph),range=settings.spacing*5;
-    for(const row of homeRows){
+    if(home.visible)for(const row of homeRows){
       row.userData.y-=delta;
       if(row.userData.y>range/2+settings.spacing)row.userData.y-=range;
       if(row.userData.y<-range/2-settings.spacing)row.userData.y+=range;
@@ -290,7 +306,7 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
 
     worksOffset=damp(worksOffset,worksTarget,5,dt);
     const m=workMetrics,span=works.userData.rows*m.spacing,items=works.userData.items;
-    for(const mesh of workPanels){
+    if(works.visible)for(const mesh of workPanels){
       const d=mesh.userData;let y=d.y+worksOffset;
       const upper=m.visibleH/2+m.buffer*m.spacing,lower=upper-span;
       if(y>upper){const steps=Math.ceil((y-upper)/span);d.y-=steps*span;d.row+=steps*works.userData.rows;y=d.y+worksOffset;}
@@ -327,14 +343,19 @@ export async function createGallery({canvas,projects,onProject,onHover,onFailure
     const entry=paused||reduce()?1:logoEntrance;
     logo.scale.setScalar(settings.model/logoExtent*(gallery?(.9+.1*entry):1)*(desktopHero?institutionalSlot.scale:1));chrome.opacity=focusOpacity*entry*pageFade;
     if(!gallery&&(scroll>innerHeight||(desktopHero&&institutionalSlot.scale<=0)))logo.visible=false;
-    hovered=getProjectAtPointer();notifyHover(hovered?.userData.project||null);
-    renderer.render(world,camera);
+    if(now-lastPick>=32){const next=getProjectAtPointer();lastPick=now;if(next!==hovered){hovered=next;settleUntil=now+600;}notifyHover(hovered?.userData.project||null);}
+    renderer.render(world,camera);renderedFrames++;
+    const settling=now<settleUntil||Math.abs(focusOpacity-(focus?0:1))>.002||(focus&&!focus.done);
+    const movingHome=home.visible&&(motion||Math.abs(vertical-verticalTarget)>.001||Math.abs(morph-targetMorph)>.001);
+    const movingWorks=works.visible&&Math.abs(worksOffset-worksTarget)>.001;
+    const entering=gallery?elapsed<2:logo.visible&&elapsed<4.8;
+    if(settling||movingHome||movingWorks||entering)schedule();else {lastFrame=0;frameSamples=frameTotal=slowFrames=0;}
   }
-  frame=requestAnimationFrame(animate);
+  schedule();
   const onResize=()=>resize();window.addEventListener('resize',onResize,{passive:true});
-  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();alive=false;cancelAnimationFrame(frame);onFailure();},{once:true});
+  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();alive=false;cancelAnimationFrame(frame);frame=0;document.removeEventListener('visibilitychange',onVisibility);onFailure();},{once:true});
   return {setView,setLayout,setFilter,setPaused,setOverlay,setScroll,focusProject,releaseFocus,
-    diagnostics:()=>({webgl:renderer.capabilities.isWebGL2,view,layout,morph,rotation,homePanels:homePanels.length,worksPanels:workPanels.length,hovered:hovered?.userData.project.id||null,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
-    dispose(){alive=false;cancelAnimationFrame(frame);window.removeEventListener('resize',onResize);releaseFocus();disposePanels(home,homeGeometry);disposePanels(works,worksGeometry);for(const texture of textures.values())texture.dispose();logo.traverse(child=>child.geometry?.dispose());chrome.dispose();grid.geometry.dispose();grid.material.dispose();background.geometry.dispose();backgroundMaterial.dispose();environment.dispose();renderer.dispose();}
+    diagnostics:()=>({webgl:renderer.capabilities.isWebGL2,view,layout,morph,rotation,homePanels:homePanels.length,worksPanels:workPanels.length,hovered:hovered?.userData.project.id||null,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,renderedFrames,pixelRatio:renderer.getPixelRatio()}),
+    dispose(){alive=false;cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('resize',onResize);releaseFocus();disposePanels(home,homeGeometry);disposePanels(works,worksGeometry);for(const texture of textures.values())texture.dispose();logo.traverse(child=>child.geometry?.dispose());chrome.dispose();grid.geometry.dispose();grid.material.dispose();background.geometry.dispose();backgroundMaterial.dispose();environment.dispose();renderer.dispose();}
   };
 }

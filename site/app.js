@@ -226,19 +226,23 @@ const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 motionPreference.addEventListener('change',event=>{state.paused=event.matches;scene?.setPaused(state.paused);});
 
 const dot=$('#pointer-dot'),label=$('#pointer-label');
+let pointerFrame=0,latestPointer;const finePointer=matchMedia('(hover: hover) and (pointer: fine)');
 window.addEventListener('pointermove',event=>{
-  if(event.pointerType==='touch'||!matchMedia('(hover: hover) and (pointer: fine)').matches)return;
+  if(event.pointerType==='touch'||!finePointer.matches)return;
+  latestPointer=event;if(pointerFrame)return;
+  pointerFrame=requestAnimationFrame(()=>{pointerFrame=0;const event=latestPointer;const labelWidth=label.offsetWidth,labelHeight=label.offsetHeight;
   document.body.classList.add('pointer-active');
   if(!label.classList.contains('is-project'))$('#pointer-title').textContent=state.view==='inicio'?'Role':'Explorar';
   const ui=!!event.target.closest('a,button,input,select,textarea,label,dialog,.mobile-menu,.home-intro');document.body.classList.toggle('pointer-ui',ui);
   dot.style.left=event.clientX+'px';dot.style.top=event.clientY+'px';
-  label.style.left=Math.max(10,Math.min(event.clientX+29,innerWidth-label.offsetWidth-15))+'px';
-  label.style.top=Math.max(10,Math.min(event.clientY-19,innerHeight-label.offsetHeight-15))+'px';
+  label.style.left=Math.max(10,Math.min(event.clientX+29,innerWidth-labelWidth-15))+'px';
+  label.style.top=Math.max(10,Math.min(event.clientY-19,innerHeight-labelHeight-15))+'px';
+  });
 },{passive:true});
-document.documentElement.addEventListener('pointerleave',()=>document.body.classList.remove('pointer-active'));
+document.documentElement.addEventListener('pointerleave',()=>{if(pointerFrame)cancelAnimationFrame(pointerFrame);pointerFrame=0;document.body.classList.remove('pointer-active');});
 
 try{
-  const { createGallery }=await import('./gallery.js?v=continuous-rings-20261214');
+  const { createGallery }=await import('./gallery.js?v=performance-20261215');
   scene=await createGallery({canvas:$('#gallery-canvas'),projects,onProject:(id,mesh)=>openCase(id,null,mesh),onHover:project=>{
     label.classList.toggle('is-project',!!project);$('#pointer-arrow').hidden=!project;
     $('#pointer-title').textContent=project?project.title:state.view==='inicio'?'Role':'Explorar';$('#pointer-type').textContent=project?project.type.split(' · ')[0]:'';

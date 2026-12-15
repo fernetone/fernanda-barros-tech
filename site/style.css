@@ -206,7 +206,7 @@ body[data-view="projetos"][data-works-mode="list"] .needs-entry{top:88px}
 #service option{font-weight:400}
 
 /* Brand signature only */
-@font-face{font-family:Montserrat;src:url(assets/montserrat-variable.ttf) format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(assets/montserrat-variable-20261215.woff2) format("woff2");font-weight:100 900;font-display:swap}
 .brand-signature{font-family:Montserrat,Arial,sans-serif;text-align:center;align-items:center}
 .brand-name{font-weight:500}
 .brand-tagline{font-weight:400}
@@ -244,7 +244,7 @@ body[data-view="projetos"][data-works-mode="list"] .needs-entry{top:88px}
 }
 
 /* Editorial type family; preserve the official brand signature. */
-@font-face{font-family:"Instrument Sans";src:url("assets/instrument-sans-variable.ttf") format("truetype");font-style:normal;font-weight:400 700;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url("assets/instrument-sans-variable-20261215.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap}
 .studio-hero .giant-title,.contact-hero .giant-title{letter-spacing:-.045em}
 
 /* Studio method: restrained editorial hierarchy. */

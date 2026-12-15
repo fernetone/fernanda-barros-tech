@@ -3,3 +3,16 @@
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+/vendor/three/engine-20261215.min.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/montserrat-variable-20261215.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/instrument-sans-variable-20261215.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/solutions/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600, must-revalidate
