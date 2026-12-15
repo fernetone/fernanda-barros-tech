@@ -74,5 +74,5 @@ async function opening() {
 }
 
 const release = await opening();
-const app = import('./app.js?v=continuous-rings-20261214');
+const app = import('./app.js?v=filter-refinement-20261215');
 try { await Promise.all([app,release?.()]); } finally { if(intro)intro.hidden=true; }

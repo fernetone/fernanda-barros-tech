@@ -140,7 +140,7 @@ $('#filter-toggle').addEventListener('click',()=>{
 function applyFilter(filter,remember=true){
   state.filter=filter;
   $$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
-  $('#filter-label').textContent={all:'Todas',web:'Web & SEO',visibility:'Estratégia digital',data:'Automação & dados',design:'Identidade visual'}[filter];
+  $('#filter-label').textContent={all:'Todas as soluções',web:'Web & SEO',visibility:'Estratégia digital',data:'Automação & dados',design:'Identidade visual'}[filter];
   renderWorks();closeFilter();$('#works-list').scrollTop=0;if(remember)saveEntry();
 }
 $$('[data-filter]').forEach(button=>{
