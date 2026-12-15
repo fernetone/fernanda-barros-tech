@@ -226,20 +226,51 @@ const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 motionPreference.addEventListener('change',event=>{state.paused=event.matches;scene?.setPaused(state.paused);});
 
 const dot=$('#pointer-dot'),label=$('#pointer-label');
-let pointerFrame=0,latestPointer;const finePointer=matchMedia('(hover: hover) and (pointer: fine)');
-window.addEventListener('pointermove',event=>{
-  if(event.pointerType==='touch'||!finePointer.matches)return;
-  latestPointer=event;if(pointerFrame)return;
-  pointerFrame=requestAnimationFrame(()=>{pointerFrame=0;const event=latestPointer;const labelWidth=label.offsetWidth,labelHeight=label.offsetHeight;
-  document.body.classList.add('pointer-active');
-  if(!label.classList.contains('is-project'))$('#pointer-title').textContent=state.view==='inicio'?'Role':'Explorar';
-  const ui=!!event.target.closest('a,button,input,select,textarea,label,dialog,.mobile-menu,.home-intro');document.body.classList.toggle('pointer-ui',ui);
-  dot.style.left=event.clientX+'px';dot.style.top=event.clientY+'px';
-  label.style.left=Math.max(10,Math.min(event.clientX+29,innerWidth-labelWidth-15))+'px';
-  label.style.top=Math.max(10,Math.min(event.clientY-19,innerHeight-labelHeight-15))+'px';
+let pointerFrame=0,latestPointer=null,windowFocused=document.hasFocus();
+const finePointer=matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine)');
+const nativeTarget='a,button,input,select,textarea,label,summary,dialog,.mobile-menu,.home-intro,[contenteditable],[role="button"]';
+function resetPointer(){
+  if(pointerFrame)cancelAnimationFrame(pointerFrame);
+  pointerFrame=0;latestPointer=null;
+  document.body.classList.remove('pointer-active','pointer-ui');
+}
+function refreshPointer(){
+  if(!latestPointer||pointerFrame)return;
+  pointerFrame=requestAnimationFrame(()=>{
+    pointerFrame=0;
+    if(!latestPointer||!finePointer.matches||document.hidden||!windowFocused){resetPointer();return;}
+    const {x,y}=latestPointer;
+    const target=document.elementFromPoint(x,y);
+    if(!target){resetPointer();return;}
+    const ui=dialog.open||!menu.hidden||!!target.closest(nativeTarget);
+    const labelWidth=label.offsetWidth,labelHeight=label.offsetHeight;
+    dot.style.left=x+'px';dot.style.top=y+'px';
+    label.style.left=Math.max(10,Math.min(x+29,innerWidth-labelWidth-15))+'px';
+    label.style.top=Math.max(10,Math.min(y-19,innerHeight-labelHeight-15))+'px';
+    document.body.classList.toggle('pointer-ui',ui);
+    document.body.classList.add('pointer-active');
+    if(!label.classList.contains('is-project'))$('#pointer-title').textContent=state.view==='inicio'?'Role':'Explorar';
   });
-},{passive:true});
-document.documentElement.addEventListener('pointerleave',()=>{if(pointerFrame)cancelAnimationFrame(pointerFrame);pointerFrame=0;document.body.classList.remove('pointer-active');});
+}
+function trackPointer(event){
+  if(event.pointerType==='touch'||!finePointer.matches||!windowFocused){resetPointer();return;}
+  latestPointer={x:event.clientX,y:event.clientY};refreshPointer();
+}
+window.addEventListener('pointermove',trackPointer,{passive:true});
+window.addEventListener('pointerover',trackPointer,{passive:true});
+document.documentElement.addEventListener('pointerleave',resetPointer);
+window.addEventListener('pointercancel',resetPointer,{passive:true});
+window.addEventListener('blur',()=>{windowFocused=false;resetPointer();});
+window.addEventListener('focus',()=>{windowFocused=true;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPointer();});
+finePointer.addEventListener('change',resetPointer);
+window.addEventListener('resize',refreshPointer,{passive:true});
+window.addEventListener('scroll',refreshPointer,{passive:true,capture:true});
+const pointerLayoutObserver=new MutationObserver(refreshPointer);
+pointerLayoutObserver.observe(document.body,{attributes:true,attributeFilter:['data-view','data-works-mode','data-scene']});
+for(const element of [dialog,menu,$('#boot-intro'),$('#objetivos'),$('#filter-options')]){
+  if(element)pointerLayoutObserver.observe(element,{attributes:true,attributeFilter:['open','hidden']});
+}
 
 try{
   const { createGallery }=await import('./gallery.js?v=performance-20261215');
