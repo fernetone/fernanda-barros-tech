@@ -40,7 +40,7 @@ async function opening() {
     const loaded = images.filter(img => img.complete && img.naturalWidth);
     if (cancelled || loaded.length < 2) return;
     // Fetch/parse modules in parallel with the opening, without starting WebGL until it ends.
-    if (!navigator.connection?.saveData) import('./gallery.js?v=performance-20261215').catch(()=>{});
+    if (!navigator.connection?.saveData) import('./gallery.js?v=card-clarity-20261215').catch(()=>{});
     for (const [index, img] of loaded.entries()) {
       if (cancelled) return;
       img.style.zIndex = String(index + 1);
@@ -76,5 +76,5 @@ async function opening() {
 }
 
 const release = await opening();
-const app = import('./app.js?v=cursor-fix-20261215');
+const app = import('./app.js?v=card-clarity-20261215');
 try { await Promise.all([app,release?.()]); } finally { if(intro)intro.hidden=true; }
