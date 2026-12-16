@@ -54,7 +54,10 @@ O frontend permanece em `site/`; `worker/index.mjs` implementa a mesma API de co
 - Verifique `/health`, que consulta as tabelas, e teste as APIs antes de vincular o domínio.
 - Administração: `/admin`, desativada sem o secret `ADMIN_PASSWORD` (mínimo 32 caracteres). Configure a senha exclusivamente como Secret no painel. Recomenda-se Cloudflare Access para restringir adicionalmente o acesso. Não use senha do ambiente local.
 - A limitação de requisições do Workers é aproximada e regional. Não armazena IPs nas tabelas.
-- Notificação de e-mail no Worker ainda não está configurada: as solicitações persistem com status de notificação pendente.
+- Notificações do formulário: o binding `LEAD_EMAIL` envia para `fernandabarrostech@gmail.com`, com nome, e-mail, serviço, data e mensagem completa em texto e HTML. O endereço do cliente é usado em Reply-To.
+- Antes de publicar: habilite/configure o domínio `fernandabarros.tech` no Cloudflare Email Service e confirme `fernandabarrostech@gmail.com` como destinatário verificado. O remetente escolhido é `notificacoes@fernandabarros.tech`. O binding em `wrangler.jsonc` restringe o destino ao Gmail informado.
+- O contato é salvo antes do envio, que roda em `waitUntil`. Falha no e-mail mantém o contato e registra `falha no envio`; ausência do binding mantém `pendente`. Não há reenvio automático. `aceita pelo serviço de e-mail` significa aceite do provedor, não comprovação de entrega/leitura.
+- Após a ativação, envie um contato identificado como teste, confira a caixa de entrada/spam e o status no painel. Registros antigos não são enviados automaticamente.
 - Não há migração automática dos registros do SQLite local. Não importe dados pessoais sem autorização.
 - Teste isolado com Node.js 22.13+ (SQLite em memória): `node --test tests/worker.test.mjs`.
 

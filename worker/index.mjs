@@ -35,7 +35,28 @@ async function limited(request,binding,scope){
  const ip=request.headers.get('CF-Connecting-IP')||'unknown';
  return !(await binding.limit({key:'fernanda-barros:'+scope+':'+ip})).success;
 }
-async function api(request,env,path){
+// The destination is server-controlled; form input cannot select recipients.
+const NOTIFY_TO = 'fernandabarrostech@gmail.com';
+async function notifyLead(env,id,date,{name,email,service,message}){
+ let notification='pendente';
+ if(env.LEAD_EMAIL){
+  try{
+   await env.LEAD_EMAIL.send({
+    from:{email:'notificacoes@fernandabarros.tech',name:'Fernanda Barros — Site'},
+    to:NOTIFY_TO,
+    replyTo:email,
+    subject:'Novo contato pelo site — #'+id,
+    text:['Novo contato pelo site fernandabarros.tech','', 'Nome: '+name,'E-mail: '+email,'Serviço: '+service,'Recebido em: '+date,'','Mensagem enviada:',message,'','Painel: https://fernandabarros.tech/admin'].join('\n'),
+    html:'<h1>Novo contato pelo site</h1><p><strong>Nome:</strong> '+escapeHTML(name)+'</p><p><strong>E-mail:</strong> '+escapeHTML(email)+'</p><p><strong>Serviço:</strong> '+escapeHTML(service)+'</p><p><strong>Recebido em:</strong> '+escapeHTML(date)+'</p><h2>Mensagem enviada</h2><div style="white-space:pre-wrap">'+escapeHTML(message)+'</div><p><a href="https://fernandabarros.tech/admin">Abrir painel de contatos</a></p>'
+   });
+   // Accepted by the provider; this is not a delivery/read receipt.
+   notification='aceita pelo serviço de e-mail';
+  }catch{notification='falha no envio';console.warn('Falha na notificação de contato. Consulte o painel.');}
+ }
+ try{await env.DB.prepare('UPDATE leads SET notification=? WHERE id=?').bind(notification,id).run();}
+ catch{console.warn('Não foi possível atualizar o status da notificação.');}
+}
+async function api(request,env,path,ctx){
  if(request.method!=='POST')return err(405,'Método indisponível.',{'Allow':'POST'});
  if(!sameOrigin(request))return err(403,'Origem não autorizada.');
  if(contentType(request)!=='application/json')return err(415,'Formato inválido.');
@@ -55,7 +76,9 @@ async function api(request,env,path){
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!SERVICES.has(service)||p.consent!==true)return invalid();
  const date=utc();
  // D1 batch is a single transaction: do not acknowledge a partial write.
- await env.DB.batch([env.DB.prepare('INSERT INTO leads(created_at,name,email,service,message,consent) VALUES (?,?,?,?,?,1)').bind(date,name,email,service,message),metric(env.DB,'generate_lead','',date.slice(0,10))]);
+ const [inserted]=await env.DB.batch([env.DB.prepare('INSERT INTO leads(created_at,name,email,service,message,consent) VALUES (?,?,?,?,?,1)').bind(date,name,email,service,message),metric(env.DB,'generate_lead','',date.slice(0,10))]);
+ const notification=notifyLead(env,Number(inserted.meta.last_row_id),date,fields);
+ if(ctx?.waitUntil)ctx.waitUntil(notification);else await notification;
  return json(201,{ok:true});
 }
 async function safeEqual(a,b){
@@ -95,7 +118,7 @@ async function admin(request,env,path){
  return page(200,'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oportunidades comerciais</title><style>body{background:#153c3b;color:#f3f0e7;font:16px/1.5 Arial;margin:0;padding:28px}main{max-width:1000px;margin:auto}article,table{border:1px solid #52706c;border-radius:12px;padding:18px;margin:14px 0;width:100%;box-sizing:border-box}td,th{text-align:left;padding:8px;overflow-wrap:anywhere}button,select{padding:8px;font:inherit}.message{white-space:pre-wrap;overflow-wrap:anywhere}h2{font-size:20px}</style><main><h1>Oportunidades comerciais</h1><p>Registros recentes (até 500). Acesso restrito.</p>'+(rows||'<p>Nenhuma solicitação registrada.</p>')+'<h2>Indicadores agregados</h2><table><tr><th>Evento</th><th>Solução</th><th>Total</th></tr>'+counters+'</table></main></html>');
 }
 export default {
- async fetch(request,env){
+ async fetch(request,env,ctx){
   const path=new URL(request.url).pathname;
   try{
    if(path==='/health'){
@@ -103,7 +126,7 @@ export default {
     await env.DB.batch([env.DB.prepare('SELECT id FROM leads LIMIT 0'),env.DB.prepare('SELECT total FROM metrics LIMIT 0')]);
     return json(200,{status:'ok'});
    }
-   if(path==='/api/contato'||path==='/api/metric')return await api(request,env,path);
+   if(path==='/api/contato'||path==='/api/metric')return await api(request,env,path,ctx);
    if(path==='/api'||path.startsWith('/api/'))return err(404,'Não encontrado.');
    if(path==='/admin'||path.startsWith('/admin/'))return await admin(request,env,path);
    if(request.method!=='GET'&&request.method!=='HEAD')return err(405,'Método indisponível.',{'Allow':'GET, HEAD'});

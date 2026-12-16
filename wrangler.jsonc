@@ -15,6 +15,12 @@
       "/admin/*"
     ]
   },
+  "send_email": [
+    {
+      "name": "LEAD_EMAIL",
+      "destination_address": "fernandabarrostech@gmail.com"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
