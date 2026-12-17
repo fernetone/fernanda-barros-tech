@@ -67,6 +67,15 @@ O frontend permanece em `site/`; `worker/index.mjs` implementa a mesma API de co
 - A URL canônica da página inicial continua sendo `https://fernandabarros.tech/`. Título, descrição, Open Graph e dados estruturados (Organization e WebSite) estão no HTML; a imagem de compartilhamento é `site/assets/og-image.jpg`, 1200 × 630.
 - O catálogo interativo original permanece intacto. `site/servicos/` contém um índice e 16 páginas HTML independentes, com conteúdo derivado do catálogo atual, metadados únicos, links internos, Service e BreadcrumbList. As URLs de diretórios terminam em barra, conforme a resolução padrão de HTML dos Workers Static Assets.
 - O sitemap apresenta URLs canônicas públicas. O robots.txt é preservado; as APIs e a administração mantêm X-Robots-Tag noindex e controles de acesso existentes.
-- A política de privacidade explica o formulário, métricas agregadas e o envio condicional de e-mail. Os termos de uso são institucionais. Não há tags de GA4 ou publicidade instaladas; não inserir essas tags antes de implementar consentimento e revisar a política. Verificar cookies efetivamente usados pelo Cloudflare e confirmar os critérios de retenção com a responsável.
+- A política de privacidade explica o formulário, métricas agregadas e o envio condicional de e-mail. Os termos de uso são institucionais. O GA4 é opcional e depende do consentimento; não há tags de publicidade. Verificar cookies efetivamente usados pelo Cloudflare e confirmar os critérios de retenção com a responsável.
 - Testes estáticos: `python tests/test_seo.py`. Os testes do Worker e do Python continuam independentes e usam bases isoladas.
 - Depois do deploy, conferir as URLs públicas e reenviar o sitemap no Search Console. Não alterar DNS, banco ou credenciais para publicar estas alterações.
+
+### Google Analytics e consentimento
+
+- Propriedade GA4: `G-TFD6FVT33L`. Integração direta via gtag.js, sem duplicar o container GTM.
+- `site/analytics-consent.js` funciona em todas as páginas públicas do domínio de produção. Basic Consent Mode v2: análise e publicidade negadas por padrão; não carrega scripts externos até a autorização de análise. Publicidade permanece negada mesmo com aceite.
+- Escolha local versionada por 180 dias, recusa com mesma facilidade visual que aceite, preferências acessíveis pelo botão Cookies. Revogação desativa o tag, tenta remover cookies próprios do Google Analytics e recarrega a página para descarregar o script. Sem compartilhamento de dados do formulário com GA4.
+- Eventos explícitos: `page_view`, `view_solution`, `select_service`, `form_start`, `generate_lead` (somente resposta HTTP de sucesso), `click_whatsapp`, `click_contact`. O painel agregado continua independente. O tag é bloqueado em localhost e previews.
+- No Analytics, desative Métrica otimizada (a coleta manual já cobre páginas e eventos, evitando duplicidades e coleta automática de formulários). Desative Google Signals e recursos publicitários, revise retenção e marque `generate_lead` e, se desejado, `click_whatsapp` como eventos principais. Não instale o GTM separadamente.
+- Execute `node --test tests/analytics-consent.test.mjs tests/worker.test.mjs` e `python tests/test_seo.py`. Após deploy, em janela anônima, valide recusa/aceite/revogação e confira Tempo real no GA4. Nenhum teste isolado representa tráfego real.
