@@ -61,3 +61,12 @@ O frontend permanece em `site/`; `worker/index.mjs` implementa a mesma API de co
 - Não há migração automática dos registros do SQLite local. Não importe dados pessoais sem autorização.
 - Teste isolado com Node.js 22.13+ (SQLite em memória): `node --test tests/worker.test.mjs`.
 
+
+## SEO, conteúdo público e privacidade
+
+- A URL canônica da página inicial continua sendo `https://fernandabarros.tech/`. Título, descrição, Open Graph e dados estruturados (Organization e WebSite) estão no HTML; a imagem de compartilhamento é `site/assets/og-image.jpg`, 1200 × 630.
+- O catálogo interativo original permanece intacto. `site/servicos/` contém um índice e 16 páginas HTML independentes, com conteúdo derivado do catálogo atual, metadados únicos, links internos, Service e BreadcrumbList. As URLs de diretórios terminam em barra, conforme a resolução padrão de HTML dos Workers Static Assets.
+- O sitemap apresenta URLs canônicas públicas. O robots.txt é preservado; as APIs e a administração mantêm X-Robots-Tag noindex e controles de acesso existentes.
+- A política de privacidade explica o formulário, métricas agregadas e o envio condicional de e-mail. Os termos de uso são institucionais. Não há tags de GA4 ou publicidade instaladas; não inserir essas tags antes de implementar consentimento e revisar a política. Verificar cookies efetivamente usados pelo Cloudflare e confirmar os critérios de retenção com a responsável.
+- Testes estáticos: `python tests/test_seo.py`. Os testes do Worker e do Python continuam independentes e usam bases isoladas.
+- Depois do deploy, conferir as URLs públicas e reenviar o sitemap no Search Console. Não alterar DNS, banco ou credenciais para publicar estas alterações.
