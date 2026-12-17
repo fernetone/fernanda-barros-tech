@@ -80,7 +80,11 @@ class SEOTest(unittest.TestCase):
         for url in urls:
             with self.subTest(url=url):
                 self.assertTrue(url.startswith(ROOT + "/"))
-                page = Page(asset(urlsplit(url).path).read_text())
+                source = asset(urlsplit(url).path).read_text()
+                self.assertEqual(source.count('src="/analytics-consent.js?v=1"'), 1)
+                self.assertNotIn("googletagmanager.com/gtm.js", source)
+                self.assertNotIn("googletagmanager.com/gtag/js", source)
+                page = Page(source)
                 self.assertEqual(page.lang, "pt-BR")
                 self.assertEqual(page.title_count, 1)
                 self.assertNotIn(page.title, titles)

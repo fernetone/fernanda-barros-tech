@@ -104,6 +104,7 @@ function navigate({restore=false,focus=false}={}){
   if(focus&&changed){const heading=$('#'+next+' h1');heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}
   const title={inicio:'Desenvolvimento web, SEO e tecnologia',projetos:'Soluções',sobre:'Estúdio',contato:'Contato'};
   document.title='Fernanda Barros — '+title[next];
+  window.fbAnalytics?.page();
   updateScroll();
 }
 function saveEntry(){
@@ -194,7 +195,8 @@ dialog.addEventListener('close',()=>{
 });
 
 function metric(event,solution=''){
-  // Aggregate counters only: no cookies, visitor identifiers or contact data.
+  // Preserve first-party aggregate counters; optional GA events never receive form data.
+  if(event!=='click_whatsapp')window.fbAnalytics?.track(event,solution);
   fetch('/api/metric',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event,solution}),keepalive:true}).catch(()=>{});
 }
 document.addEventListener('click',event=>{const link=event.target.closest('a[href^="https://wa.me/"]');if(link)metric('click_whatsapp',link.dataset.solution||'');});
@@ -209,6 +211,7 @@ form.addEventListener('submit',async event=>{
     const data=Object.fromEntries(new FormData(form));data.consent=form.elements.consent.checked;
     const response=await fetch('/api/contato',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     const out=await response.json();if(!response.ok)throw Error(out.error||'Não foi possível enviar.');
+    window.fbAnalytics?.track('generate_lead');
     form.reset();formStarted=false;status.textContent='Solicitação recebida. O retorno será feito pelo e-mail informado.';status.focus({preventScroll:true});
   }catch(error){$('#form-alternative').hidden=false;status.classList.add('error');status.textContent=error.message==='Failed to fetch'?'Não foi possível conectar ao servidor. Tente novamente.':error.message;}
   finally{submit.disabled=false;}

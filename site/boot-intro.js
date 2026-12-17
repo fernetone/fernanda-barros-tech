@@ -76,5 +76,5 @@ async function opening() {
 }
 
 const release = await opening();
-const app = import('./app.js?v=card-clarity-20261215');
+const app = import('./app.js?v=analytics-20261216');
 try { await Promise.all([app,release?.()]); } finally { if(intro)intro.hidden=true; }
