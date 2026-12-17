@@ -10,7 +10,7 @@ function fixture(){
   constructor(q,args=[]){this.q=q;this.args=args}
   bind(...args){return new Statement(this.q,args)}
   async run(){return this.exec()}
-  exec(){const st=sql.prepare(this.q);return /^SELECT/i.test(this.q)?{results:st.all(...this.args)}:{meta:st.run(...this.args)}}
+  exec(){const st=sql.prepare(this.q);if(/^SELECT/i.test(this.q))return {results:st.all(...this.args)};const result=st.run(...this.args);return {meta:{...result,last_row_id:Number(result.lastInsertRowid)}}}
  }
  const db={prepare:q=>new Statement(q),async batch(sts){sql.exec('BEGIN');try{const results=sts.map(s=>s.exec());sql.exec('COMMIT');return results}catch(e){sql.exec('ROLLBACK');throw e}}};
  const limiter=n=>{let count=0;return {async limit(){return {success:++count<=n}}}};
@@ -67,4 +67,48 @@ test('admin disabled, authentication, escaping, CSRF, status',async()=>{
  assert.equal((await request('/admin/status','POST',form(csrf,'invalid'),headers)).status,400);
  assert.equal((await request('/admin/status','POST',form(csrf),headers)).status,303);
  assert.equal(sql.prepare('SELECT status FROM leads WHERE id=1').get().status,'Contratado');sql.close();
+});
+test('notification includes the full message, escapes HTML and replies to the client',async()=>{
+ const {sql,env,request}=fixture();const sent=[];
+ env.LEAD_EMAIL={async send(message){sent.push(message);return {messageId:'test-only'}}};
+ const message='Primeira linha\nSegunda linha <img src=x onerror=alert(1)>';
+ assert.equal((await request('/api/contato','POST',{...valid,message,to:'attacker@example.invalid'})).status,201);
+ assert.equal(sent.length,1);
+ assert.equal(sent[0].to,'fernandabarrostech@gmail.com');
+ assert.equal(sent[0].from.email,'notificacoes@fernandabarros.tech');
+ assert.equal(sent[0].replyTo,valid.email);
+ assert.ok(sent[0].text.includes(message));
+ for(const field of [valid.name,valid.email,valid.service])assert.ok(sent[0].text.includes(field));
+ assert.ok(sent[0].html.includes('&lt;img'));
+ assert.ok(!sent[0].html.includes('<img'));
+ assert.equal(sql.prepare('SELECT notification FROM leads WHERE id=1').get().notification,'aceita pelo serviço de e-mail');
+ sql.close();
+});
+test('mail failure or missing binding retains the lead and does not make visitors resubmit',async()=>{
+ const {sql,env,request}=fixture();let sent=0;
+ assert.equal((await request('/api/contato','POST',valid)).status,201);
+ assert.equal(sql.prepare('SELECT notification FROM leads WHERE id=1').get().notification,'pendente');
+ env.LEAD_EMAIL={async send(){sent++;throw new Error('test failure')}};
+ assert.equal((await request('/api/contato','POST',valid)).status,201);
+ assert.equal(sent,1);
+ assert.equal(sql.prepare('SELECT notification FROM leads WHERE id=2').get().notification,'falha no envio');
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM leads').get().n,2);
+ sql.close();
+});
+test('rejected input or failed persistence never sends an email',async()=>{
+ const {sql,env,request}=fixture();let sent=0;
+ env.LEAD_EMAIL={async send(){sent++}};
+ assert.equal((await request('/api/contato','POST',{...valid,consent:false})).status,400);
+ sql.exec('DROP TABLE metrics');
+ assert.equal((await request('/api/contato','POST',valid)).status,503);
+ assert.equal(sent,0);sql.close();
+});
+test('notification runs in the Worker background context after persistence',async()=>{
+ const {sql,env,origin}=fixture();let release;const pending=[];
+ env.LEAD_EMAIL={send:()=>new Promise(resolve=>{release=resolve})};
+ const response=await worker.fetch(new Request(origin+'/api/contato',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(valid)}),env,{waitUntil:p=>pending.push(p)});
+ assert.equal(response.status,201);assert.equal(pending.length,1);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM leads').get().n,1);
+ release({messageId:'test-only'});await Promise.all(pending);
+ assert.equal(sql.prepare('SELECT notification FROM leads').get().notification,'aceita pelo serviço de e-mail');sql.close();
 });
