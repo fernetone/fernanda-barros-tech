@@ -1,0 +1,30 @@
+name: Qualidade do site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Backend, SEO e consentimento
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Backend local com banco temporário
+        run: python tests/test_conversion_backend.py
+      - name: SEO e estrutura pública
+        run: python tests/test_seo.py
+      - name: Consentimento e Worker com dados fictícios
+        run: node --test tests/analytics-consent.test.mjs tests/worker.test.mjs
